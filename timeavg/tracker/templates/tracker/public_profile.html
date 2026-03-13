@@ -1,0 +1,121 @@
+{% extends 'tracker/base.html' %}
+{% block title %}@{{ profile_user.username }} — Поиск.Dota{% endblock %}
+
+{% block content %}
+<!-- Profile header -->
+<div class="profile-card{% if profile_user.profile_bg %} profile-bg-{{ profile_user.profile_bg }}{% endif %}">
+  <div class="profile-avatar-wrap" style="pointer-events:none">
+    <div class="avatar">
+      {% if profile_user.avatar %}
+        <img src="{{ profile_user.avatar.url }}" alt="avatar">
+      {% else %}
+        <span>{{ profile_user.username|first|upper }}</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="profile-info">
+    <h1 class="profile-name{% if profile_user.is_premium %} nick-premium{% else %} nick-auto-{{ profile_user.nick_color_index }}{% endif %}"{% if profile_user.is_premium and profile_user.nick_color %} style="--nick-color:{{ profile_user.nick_color }}"{% endif %}>
+      @{{ profile_user.username }}{% if profile_user.is_premium %}<span class="premium-star" title="Premium"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>{% endif %}
+    </h1>
+    <div class="profile-meta">
+      <span>С нами с {{ profile_user.date_joined|date:"d.m.Y" }}</span>
+      <span class="meta-dot"></span>
+      <span>{{ profile_user.searches.count }} запис{% if profile_user.searches.count == 1 %}ь{% else %}ей{% endif %}</span>
+    </div>
+
+    {% if profile_user.current_mmr is not None %}
+    <div class="profile-rank-row">
+      {% if profile_user.rank_name %}
+      <span class="rank-icon-wrap rank-{{ profile_user.rank_key }}">
+        <span class="rank-diamond"></span>
+        <span class="rank-badge rank-{{ profile_user.rank_key }}">{{ profile_user.rank_name }}</span>
+        {% if profile_user.rank_key != 'immortal' and profile_user.rank_stars %}
+        <span class="rank-stars">
+          {% for i in "12345" %}{% if forloop.counter <= profile_user.rank_stars %}<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" style="color:var(--amber)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>{% else %}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--text-3);opacity:0.4"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>{% endif %}{% endfor %}
+        </span>
+        {% endif %}
+      </span>
+      {% endif %}
+      <span class="rank-mmr">{{ profile_user.current_mmr }} MMR</span>
+      {% if profile_user.current_behavior is not None %}
+        <span class="meta-dot"></span>
+        <span class="rank-beh">Порядочность: {{ profile_user.current_behavior }}</span>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  {% if user.is_authenticated and user != profile_user %}
+  <a href="{% url 'conversation' profile_user.username %}" class="btn-write-msg">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    Написать
+  </a>
+  {% endif %}
+</div>
+
+<!-- Mini stats -->
+{% if stats %}
+<div class="stats-grid stats-grid--compact" style="margin-top:20px;margin-bottom:24px">
+  {% if stats.avg_fmt %}
+  <div class="stat-card">
+    <div class="stat-icon-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </div>
+    <div class="stat-value gradient-text">{{ stats.avg_fmt }}</div>
+    <div class="stat-label">Среднее время</div>
+  </div>
+  {% endif %}
+  <div class="stat-card">
+    <div class="stat-icon-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+    </div>
+    <div class="stat-value gradient-text">{{ profile_user.searches.count }}</div>
+    <div class="stat-label">Всего поисков</div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Recent searches -->
+{% if searches %}
+<div class="section-header">
+  <h2 class="section-title">Последние поиски</h2>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th><th>MMR</th><th>Роли</th><th>Начало</th><th>Длительность</th><th>Пати</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in searches %}
+      <tr>
+        <td class="td-num">{{ forloop.counter }}</td>
+        <td><span class="mmr-pill">{{ e.rounded_mmr }}</span></td>
+        <td class="td-muted">{{ e.roles_display }}</td>
+        <td class="td-muted">{{ e.local_time|time:"H:i" }}</td>
+        <td><strong class="td-time">{{ e.duration_formatted }}</strong></td>
+        <td>{% if e.is_party %}<span class="party-pill">{{ e.party_size }} чел.</span>{% else %}<span class="td-muted">—</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon-wrap">
+    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+  </div>
+  <h3>Нет записей</h3>
+  <p>Этот участник ещё не добавил ни одного поиска</p>
+</div>
+{% endif %}
+
+<div style="margin-top:24px">
+  <a href="{% url 'home' %}" class="back-link">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    На главную
+  </a>
+</div>
+{% endblock %}

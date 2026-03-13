@@ -1,0 +1,123 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Добавить поиск — Поиск.Dota{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Добавить запись поиска</h1>
+  <p class="page-sub">Данные об одном сеансе поиска игры</p>
+</div>
+
+<div class="form-container" style="margin:0 auto">
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    <div class="form-card">
+      <div class="form-card-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Основная информация
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>MMR (рейтинг)</label>
+          {{ form.mmr }}
+          {% if form.mmr.errors %}<div class="field-error">{{ form.mmr.errors.0 }}</div>{% endif %}
+          <div class="field-hint">Округлится до ±10 MMR автоматически</div>
+        </div>
+        <div class="form-group">
+          <label>Порядочность</label>
+          {{ form.behavior_score }}
+          {% if form.behavior_score.errors %}<div class="field-error">{{ form.behavior_score.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Роли в игре</label>
+        <div class="roles-picker">
+          {% for val, name in form.roles.field.choices %}
+          <label class="role-pill">
+            <input type="checkbox" name="roles" value="{{ val }}"
+              {% if val in form.roles.value %}checked{% endif %}>
+            <span class="role-num">{{ forloop.counter }}</span>
+            {{ name }}
+          </label>
+          {% endfor %}
+        </div>
+        {% if form.roles.errors %}<div class="field-error">{{ form.roles.errors.0 }}</div>{% endif %}
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Время начала поиска</label>
+          {{ form.local_time }}
+          {% if form.local_time.errors %}<div class="field-error">{{ form.local_time.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label>Длительность поиска</label>
+          <div class="duration-row">
+            {{ form.duration_minutes }}
+            <span class="dur-label">мин</span>
+            {{ form.duration_seconds_field }}
+            <span class="dur-label">сек</span>
+          </div>
+          {% if form.duration_minutes.errors or form.duration_seconds_field.errors %}
+            <div class="field-error">
+              {% for e in form.duration_minutes.errors %}{{ e }}{% endfor %}
+              {% for e in form.duration_seconds_field.errors %}{{ e }}{% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Sync profile option -->
+      <label class="sync-profile-label">
+        <input type="checkbox" name="sync_profile" value="1">
+        <span>Обновить MMR и порядочность в профиле из этой записи</span>
+      </label>
+    </div>
+
+    <!-- Party toggle -->
+    <label class="party-toggle-card">
+      <div class="party-toggle-inner">
+        <div class="party-toggle-check">{{ form.is_party }}</div>
+        <div>
+          <div class="party-toggle-title">Игра искалась в пати</div>
+          <div class="party-toggle-sub">Нажмите, чтобы добавить информацию о пати</div>
+        </div>
+      </div>
+    </label>
+
+    <div class="form-card" id="partySection">
+      <div class="form-card-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Информация о пати
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Игроков в пати</label>
+          {{ form.party_size }}
+          {% if form.party_size.errors %}<div class="field-error">{{ form.party_size.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label>Примерный рейтинг пати</label>
+          {{ form.party_mmr }}
+          {% if form.party_mmr.errors %}<div class="field-error">{{ form.party_mmr.errors.0 }}</div>{% endif %}
+          <div class="field-hint">Округлится до ±100 MMR</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Порядочность пати</label>
+        {{ form.party_behavior_category }}
+        {% if form.party_behavior_category.errors %}<div class="field-error">{{ form.party_behavior_category.errors.0 }}</div>{% endif %}
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-full">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      Сохранить запись
+    </button>
+  </form>
+</div>
+{% endblock %}

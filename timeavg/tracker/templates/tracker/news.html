@@ -1,0 +1,124 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Новости — Поиск.Dota{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Новости</h1>
+  <p class="page-sub">События сервиса и записи участников</p>
+</div>
+
+<!-- Filters -->
+<div class="news-filters">
+  <a href="?sort=latest{% if cat %}&cat={{ cat }}{% endif %}" class="news-filter-btn {% if sort == 'latest' or not sort %}active{% endif %}">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    Последние
+  </a>
+  <a href="?sort=popular{% if cat %}&cat={{ cat }}{% endif %}" class="news-filter-btn {% if sort == 'popular' %}active{% endif %}">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+    Популярные
+  </a>
+
+  <div style="width:1px;height:20px;background:var(--border);margin:0 4px"></div>
+
+  <a href="?sort={{ sort }}" class="news-filter-btn {% if not cat %}active{% endif %}">Все</a>
+  <a href="?sort={{ sort }}&cat=system" class="news-filter-btn {% if cat == 'system' %}active{% endif %}">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    Системные
+  </a>
+  <a href="?sort={{ sort }}&cat=admin" class="news-filter-btn {% if cat == 'admin' %}active{% endif %}">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    Администратор
+  </a>
+  <a href="?sort={{ sort }}&cat=user" class="news-filter-btn {% if cat == 'user' %}active{% endif %}">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+    Участники
+  </a>
+</div>
+
+{% if news %}
+<div class="news-feed">
+  {% for item in news %}
+  <article class="news-card news-card--{{ item.category }}">
+    <div class="news-card-body">
+      <div class="news-card-meta">
+        {% if item.is_user_post and item.author %}
+          <a href="{% url 'public_profile' item.author.username %}" class="news-author nick-link{% if item.author.is_premium %} nick-premium{% else %} nick-auto-{{ item.author.nick_color_index }}{% endif %}">
+            @{{ item.author.username }}{% if item.author.is_premium %}<span class="premium-star" title="Premium"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>{% endif %}
+          </a>
+        {% elif item.category == 'admin' and item.author %}
+          <span class="news-badge news-badge--admin">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Администратор
+          </span>
+        {% else %}
+          <span class="news-badge news-badge--system">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Система
+          </span>
+        {% endif %}
+        <span class="meta-dot"></span>
+        <time class="news-date">{{ item.created_at|date:"d.m.Y в H:i" }}</time>
+      </div>
+
+      <a href="{% url 'news_detail' item.pk %}" class="news-title-link">
+        <h2 class="news-title">{{ item.title }}</h2>
+      </a>
+      <p class="news-text news-text--truncate">{{ item.text|truncatechars:160 }}</p>
+
+      <div class="news-card-footer">
+        <a href="{% url 'news_detail' item.pk %}" class="news-read-more">
+          Читать далее
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </a>
+        <div class="news-actions">
+          {% if user.is_authenticated %}
+          <button class="like-btn {% if item.pk in liked_ids %}liked{% endif %}" data-pk="{{ item.pk }}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="{% if item.pk in liked_ids %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span class="like-count">{{ item.likes.count }}</span>
+          </button>
+          {% else %}
+          <span class="like-count-static">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            {{ item.likes.count }}
+          </span>
+          {% endif %}
+          <span class="news-comment-count">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            {{ item.comments.count }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon-wrap">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a4 4 0 0 1-4 4zm0 0a4 4 0 0 1-4-4v-1h4"/></svg>
+  </div>
+  <h3>Новостей пока нет</h3>
+  <p>Добавьте первую запись поиска — события начнут появляться автоматически</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.like-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const pk = btn.dataset.pk;
+    fetch(`/news/${pk}/like/`, {
+      method: 'POST',
+      headers: {'X-CSRFToken': '{{ csrf_token }}'},
+    })
+    .then(r => r.json())
+    .then(data => {
+      btn.classList.toggle('liked', data.liked);
+      btn.querySelector('svg').setAttribute('fill', data.liked ? 'currentColor' : 'none');
+      btn.querySelector('.like-count').textContent = data.count;
+    });
+  });
+});
+</script>
+{% endblock %}

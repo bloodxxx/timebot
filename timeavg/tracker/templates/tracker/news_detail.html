@@ -1,0 +1,121 @@
+{% extends 'tracker/base.html' %}
+{% block title %}{{ item.title }} — Поиск.Dota{% endblock %}
+
+{% block content %}
+<div class="news-detail-wrap">
+
+  <a href="{% url 'news' %}" class="back-link">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    Все новости
+  </a>
+
+  <article class="news-detail-card">
+    <div class="news-detail-header">
+      <div class="news-detail-meta">
+        {% if item.is_user_post and item.author %}
+          <a href="{% url 'public_profile' item.author.username %}" class="news-author nick-link{% if item.author.is_premium %} nick-premium{% else %} nick-auto-{{ item.author.nick_color_index }}{% endif %}">
+            @{{ item.author.username }}{% if item.author.is_premium %}<span class="premium-star" title="Premium"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>{% endif %}
+          </a>
+        {% elif item.category == 'admin' %}
+          <span class="news-badge news-badge--admin">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Администратор
+          </span>
+        {% else %}
+          <span class="news-badge news-badge--system">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Система
+          </span>
+        {% endif %}
+        <span class="meta-dot"></span>
+        <time class="news-date">{{ item.created_at|date:"d.m.Y в H:i" }}</time>
+      </div>
+
+      <h1 class="news-detail-title">{{ item.title }}</h1>
+    </div>
+
+    <div class="news-detail-body">
+      {{ item.text|linebreaks }}
+    </div>
+
+    <!-- Like row -->
+    <div class="news-detail-actions">
+      {% if user.is_authenticated %}
+      <button class="like-btn {% if liked %}liked{% endif %}" id="detailLikeBtn" data-pk="{{ item.pk }}" title="Оценить">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="{% if liked %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span class="like-count">{{ item.likes.count }}</span>
+      </button>
+      {% else %}
+      <span class="like-count-static">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        {{ item.likes.count }}
+      </span>
+      {% endif %}
+    </div>
+  </article>
+
+  <!-- Comments -->
+  <div class="comments-section">
+    <div class="comments-header">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Комментарии <span class="comments-count">{{ item.comments.count }}</span>
+    </div>
+
+    {% if item.comments.all %}
+    <div class="comments-list">
+      {% for comment in item.comments.all %}
+      <div class="comment-item">
+        <div class="comment-author">
+          <a href="{% url 'public_profile' comment.user.username %}" class="nick-link{% if comment.user.is_premium %} nick-premium{% else %} nick-auto-{{ comment.user.nick_color_index }}{% endif %}">
+            @{{ comment.user.username }}{% if comment.user.is_premium %}<span class="premium-star" title="Premium"><svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>{% endif %}
+          </a>
+          <time class="comment-time">{{ comment.created_at|date:"d.m.Y в H:i" }}</time>
+        </div>
+        <div class="comment-text">{{ comment.text|linebreaks }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="comments-empty">Комментариев пока нет. Будьте первым!</div>
+    {% endif %}
+
+    {% if user.is_authenticated %}
+    <form method="post" class="comment-form" novalidate>
+      {% csrf_token %}
+      {% if comment_error %}<div class="field-error" style="margin-bottom:8px">{{ comment_error }}</div>{% endif %}
+      <textarea name="comment_text" class="comment-textarea" placeholder="Написать комментарий..." rows="3"></textarea>
+      <button type="submit" class="btn btn-primary" style="margin-top:8px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Отправить
+      </button>
+    </form>
+    {% else %}
+    <div class="comment-login-hint">
+      <a href="{% url 'login' %}" class="link-accent">Войдите</a>, чтобы оставить комментарий
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const detailLikeBtn = document.getElementById('detailLikeBtn');
+if (detailLikeBtn) {
+  detailLikeBtn.addEventListener('click', () => {
+    const pk = detailLikeBtn.dataset.pk;
+    fetch(`/news/${pk}/like/`, {
+      method: 'POST',
+      headers: {'X-CSRFToken': '{{ csrf_token }}'},
+    })
+    .then(r => r.json())
+    .then(data => {
+      detailLikeBtn.classList.toggle('liked', data.liked);
+      detailLikeBtn.querySelector('svg').setAttribute('fill', data.liked ? 'currentColor' : 'none');
+      detailLikeBtn.querySelector('.like-count').textContent = data.count;
+    });
+  });
+}
+</script>
+{% endblock %}

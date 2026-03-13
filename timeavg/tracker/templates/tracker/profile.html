@@ -1,0 +1,328 @@
+{% extends 'tracker/base.html' %}
+{% block title %}@{{ profile_user.username }} — Поиск.Dota{% endblock %}
+
+{% block content %}
+<!-- ══ Profile header card ══════════════════════════════════════════════════ -->
+<div class="profile-card{% if profile_user.profile_bg %} profile-bg-{{ profile_user.profile_bg }}{% endif %}">
+  <div class="profile-avatar-wrap">
+    <div class="avatar" id="avatarEl">
+      {% if profile_user.avatar %}
+        <img src="{{ profile_user.avatar.url }}" alt="avatar">
+      {% else %}
+        <span>{{ profile_user.username|first|upper }}</span>
+      {% endif %}
+    </div>
+    <form method="post" enctype="multipart/form-data" class="avatar-upload-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="avatar">
+      <label class="avatar-upload-btn" title="Изменить аватарку">
+        <input type="file" name="avatar" accept="image/*" id="avatarInput" style="display:none">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      </label>
+      <button type="submit" class="avatar-save-btn" id="avatarSaveBtn" style="display:none">Сохранить</button>
+    </form>
+  </div>
+
+  <div class="profile-info">
+    <h1 class="profile-name{% if profile_user.is_premium %} nick-premium{% else %} nick-auto-{{ profile_user.nick_color_index }}{% endif %}"{% if profile_user.is_premium and profile_user.nick_color %} style="--nick-color:{{ profile_user.nick_color }}"{% endif %}>
+      @{{ profile_user.username }}{% if profile_user.is_premium %}<span class="premium-star" title="Premium"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>{% endif %}
+    </h1>
+    <div class="profile-meta">
+      <span>С нами с {{ profile_user.date_joined|date:"d.m.Y" }}</span>
+      <span class="meta-dot"></span>
+      <span>{{ searches.count }} запис{% if searches.count == 1 %}ь{% else %}ей{% endif %}</span>
+    </div>
+
+    {% if profile_user.current_mmr is not None %}
+    <div class="profile-rank-row">
+      {% if profile_user.rank_name %}
+      <span class="rank-icon-wrap rank-{{ profile_user.rank_key }}">
+        <span class="rank-diamond"></span>
+        <span class="rank-badge rank-{{ profile_user.rank_key }}">{{ profile_user.rank_name }}</span>
+        {% if profile_user.rank_key != 'immortal' and profile_user.rank_stars %}
+        <span class="rank-stars">
+          {% for i in "12345" %}{% if forloop.counter <= profile_user.rank_stars %}<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" style="color:var(--amber)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>{% else %}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--text-3);opacity:0.4"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>{% endif %}{% endfor %}
+        </span>
+        {% endif %}
+      </span>
+      {% endif %}
+      <span class="rank-mmr">{{ profile_user.current_mmr }} MMR</span>
+      {% if profile_user.current_behavior is not None %}
+        <span class="meta-dot"></span>
+        <span class="rank-beh">Порядочность: {{ profile_user.current_behavior }}</span>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Customize button -->
+  <button class="btn btn-secondary profile-customize-btn" id="openCustomizeModal" type="button">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 1.41 14.14M4.93 4.93A10 10 0 0 0 3.52 19.07"/></svg>
+    Оформление
+  </button>
+</div>
+
+<!-- ══ Two-section settings grid ═══════════════════════════════════════════ -->
+<div class="profile-sections-grid">
+
+  <!-- Left: Stats -->
+  <div class="profile-section">
+    <div class="profile-section-label">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      Игровые данные
+    </div>
+    <div class="form-card" style="margin:0">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="stats">
+        <div class="form-group">
+          <label>{{ profile_form.current_mmr.label }}</label>
+          {{ profile_form.current_mmr }}
+          {% if profile_form.current_mmr.errors %}<div class="field-error">{{ profile_form.current_mmr.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label>{{ profile_form.current_behavior.label }}</label>
+          {{ profile_form.current_behavior }}
+          {% if profile_form.current_behavior.errors %}<div class="field-error">{{ profile_form.current_behavior.errors.0 }}</div>{% endif %}
+        </div>
+        <button type="submit" class="btn btn-secondary" style="margin-top:4px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          Сохранить
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Right: Write news -->
+  <div class="profile-section">
+    <div class="profile-section-label">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      Написать новость
+    </div>
+    <div class="form-card" style="margin:0">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="news">
+        <div class="form-group">
+          <label>{{ news_form.title.label }}</label>
+          {{ news_form.title }}
+          {% if news_form.title.errors %}<div class="field-error">{{ news_form.title.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label>{{ news_form.text.label }}</label>
+          {{ news_form.text }}
+          {% if news_form.text.errors %}<div class="field-error">{{ news_form.text.errors.0 }}</div>{% endif %}
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:4px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          Опубликовать
+        </button>
+      </form>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ Search history ════════════════════════════════════════════════════════ -->
+{% if searches %}
+<div class="section-header" style="margin-top:28px">
+  <h2 class="section-title">История поисков</h2>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th><th>MMR</th><th>Порядочность</th><th>Роли</th><th>Начало</th><th>Длительность</th><th>Пати</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in searches %}
+      <tr>
+        <td class="td-num">{{ forloop.counter }}</td>
+        <td><span class="mmr-pill">{{ e.rounded_mmr }}</span></td>
+        <td class="td-muted">{{ e.behavior_score }}</td>
+        <td class="td-muted">{{ e.roles_display }}</td>
+        <td class="td-muted">{{ e.local_time|time:"H:i" }}</td>
+        <td><strong class="td-time">{{ e.duration_formatted }}</strong></td>
+        <td>
+          {% if e.is_party %}
+            <span class="party-pill" title="{{ e.party_size }} игр., ~{{ e.party_mmr_approx }} MMR, {{ e.party_behavior_label }}">{{ e.party_size }} чел.</span>
+          {% else %}<span class="td-muted">—</span>{% endif %}
+        </td>
+        <td>
+          <form method="post" action="{% url 'delete_search' e.pk %}" onsubmit="return confirm('Удалить эту запись?')">
+            {% csrf_token %}
+            <button type="submit" class="btn-icon-danger" title="Удалить">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon-wrap">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+  </div>
+  <h3>Нет записей</h3>
+  <p><a href="{% url 'add_search' %}" class="link-accent">Добавьте первый поиск</a></p>
+</div>
+{% endif %}
+
+<!-- ══ Customize Modal ═══════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="customizeModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 1.41 14.14M4.93 4.93A10 10 0 0 0 3.52 19.07"/></svg>
+        Оформление профиля
+      </h3>
+      <button class="modal-close" id="closeCustomizeModal" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <form method="post" novalidate id="customizeForm">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="customize">
+
+      <!-- Section 1: Nickname -->
+      <div class="modal-section">
+        <div class="modal-section-title">Никнейм</div>
+        <div class="form-group" style="margin-bottom:0">
+          {{ customize_form.username }}
+          {% if customize_form.username.errors %}<div class="field-error">{{ customize_form.username.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <!-- Section 2: Profile background -->
+      <div class="modal-section">
+        <div class="modal-section-title">Фон профиля</div>
+        <div class="bg-picker">
+          {% for val, name in customize_form.profile_bg.field.choices %}
+          <label class="bg-picker-option{% if val == profile_user.profile_bg %} selected{% endif %}{% if val|slice:':8' == 'premium-' and not profile_user.is_premium %} locked{% endif %}" title="{{ name }}">
+            <input type="radio" name="profile_bg" value="{{ val }}" {% if val == profile_user.profile_bg %}checked{% endif %} hidden>
+            <span class="bg-picker-swatch bg-swatch-{{ val|default:'default' }}"></span>
+            <span class="bg-picker-label">{{ name }}</span>
+            {% if val|slice:':8' == 'premium-' and not profile_user.is_premium %}
+            <span class="bg-picker-lock">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </span>
+            {% endif %}
+          </label>
+          {% endfor %}
+        </div>
+        {% if customize_form.profile_bg.errors %}<div class="field-error">{{ customize_form.profile_bg.errors.0 }}</div>{% endif %}
+      </div>
+
+      <!-- Section 3: Nick color (premium only) -->
+      {% if profile_user.is_premium %}
+      <div class="modal-section">
+        <div class="modal-section-title">Цвет ника</div>
+        <div class="color-swatches" id="colorSwatches">
+          {% for hex in nick_color_presets %}
+          <button type="button" class="color-swatch{% if profile_user.nick_color == hex %} active{% endif %}"
+                  data-color="{{ hex }}" style="background:{{ hex }}" title="{{ hex }}"></button>
+          {% endfor %}
+        </div>
+        <input type="hidden" name="nick_color" id="nickColorHidden" value="{{ profile_user.nick_color }}">
+        <div class="nick-color-preview" id="nickColorPreview">
+          Предпросмотр: <span id="nickPreviewText" class="nick-preview-nick">@{{ profile_user.username }}</span>
+        </div>
+      </div>
+      {% else %}
+      <div class="premium-hint">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Персональный цвет ника и фоны «Премиум» доступны по приглашению администратора</span>
+      </div>
+      {% endif %}
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="cancelCustomizeModal">Отмена</button>
+        <button type="submit" class="btn btn-primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          Сохранить
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Avatar preview ──────────────────────────────────────────────────────────
+const avatarInput = document.getElementById('avatarInput');
+const avatarSaveBtn = document.getElementById('avatarSaveBtn');
+const avatarUploadBtn = document.querySelector('.avatar-upload-btn');
+if (avatarInput) {
+  avatarUploadBtn.addEventListener('click', e => { e.preventDefault(); avatarInput.click(); });
+  avatarInput.addEventListener('change', () => {
+    if (!avatarInput.files.length) return;
+    avatarSaveBtn.style.display = 'inline-flex';
+    const r = new FileReader();
+    r.onload = ev => { document.getElementById('avatarEl').innerHTML = '<img src="' + ev.target.result + '" alt="preview">'; };
+    r.readAsDataURL(avatarInput.files[0]);
+  });
+}
+
+// ── Customize modal ─────────────────────────────────────────────────────────
+const modal    = document.getElementById('customizeModal');
+const openBtn  = document.getElementById('openCustomizeModal');
+const closeBtn = document.getElementById('closeCustomizeModal');
+const cancelBtn = document.getElementById('cancelCustomizeModal');
+
+function openModal()  { modal.classList.add('open'); document.body.style.overflow = 'hidden'; }
+function closeModal() { modal.classList.remove('open'); document.body.style.overflow = ''; }
+
+openBtn?.addEventListener('click', openModal);
+closeBtn?.addEventListener('click', closeModal);
+cancelBtn?.addEventListener('click', closeModal);
+modal?.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+
+// ── BG picker selection highlight ──────────────────────────────────────────
+document.querySelectorAll('.bg-picker-option').forEach(label => {
+  const radio = label.querySelector('input[type="radio"]');
+  if (!radio) return;
+  label.addEventListener('click', e => {
+    if (label.classList.contains('locked')) {
+      e.preventDefault();
+      return;
+    }
+  });
+  radio.addEventListener('change', () => {
+    document.querySelectorAll('.bg-picker-option').forEach(l => l.classList.remove('selected'));
+    label.classList.add('selected');
+  });
+});
+
+// ── Nick color swatches ─────────────────────────────────────────────────────
+const swatches = document.querySelectorAll('.color-swatch');
+const nickColorHidden = document.getElementById('nickColorHidden');
+const nickPreviewText = document.getElementById('nickPreviewText');
+
+swatches.forEach(btn => {
+  btn.addEventListener('click', () => {
+    swatches.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const color = btn.dataset.color;
+    if (nickColorHidden) nickColorHidden.value = color;
+    if (nickPreviewText) {
+      nickPreviewText.style.setProperty('--nick-color', color);
+      nickPreviewText.className = 'nick-preview-nick nick-premium';
+      nickPreviewText.style.background = `linear-gradient(135deg, ${color}, #a855f7)`;
+      nickPreviewText.style.webkitBackgroundClip = 'text';
+      nickPreviewText.style.webkitTextFillColor = 'transparent';
+    }
+  });
+});
+
+// Open modal if there were form errors on customize action
+{% if customize_form.errors %}
+openModal();
+{% endif %}
+</script>
+{% endblock %}
